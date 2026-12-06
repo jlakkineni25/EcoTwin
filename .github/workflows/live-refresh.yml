@@ -40,12 +40,16 @@ jobs:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
         run: python live_refresh.py --out-dir "$RUNNER_TEMP/live_out" --cache-dir "$RUNNER_TEMP/live_cache"
 
+      - name: Render the Kindle image
+        working-directory: v2_clean
+        run: python kindle_render.py --live-dir "$RUNNER_TEMP/live_out" --stations ../frontend/public/data/stations.json --out "$RUNNER_TEMP/live_out/kindle_forecast.png" --max-age-hours 6
+
       - name: Check the output before publishing
         run: |
           cd "$RUNNER_TEMP/live_out"
-          for f in live_frame.json live_meta.json live_whatif.json live_wind_now.json live_wind_edges.json; do
+          for f in live_frame.json live_meta.json live_whatif.json live_wind_now.json live_wind_edges.json kindle_forecast.png; do
             test -s "$f" || { echo "missing or empty: $f"; exit 1; }
-            python -c "import json,sys; json.load(open('$f'))"
+            case "$f" in *.json) python -c "import json,sys; json.load(open('$f'))" ;; esac
           done
           python - <<'PY'
           import json
@@ -60,7 +64,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/live_out"
           mkdir "$RUNNER_TEMP/publish"
-          cp live_frame.json live_meta.json live_whatif.json live_wind_now.json live_wind_edges.json "$RUNNER_TEMP/publish/"
+          cp live_frame.json live_meta.json live_whatif.json live_wind_now.json live_wind_edges.json kindle_forecast.png "$RUNNER_TEMP/publish/"
           cd "$RUNNER_TEMP/publish"
           git init -q -b live-data
           git config user.name "github-actions[bot]"

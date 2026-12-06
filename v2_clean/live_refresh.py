@@ -426,7 +426,8 @@ def forecast_now(panel):
                          'predicted_24h': [round(float(x), 1) for x in mean], 'peak_predicted': round(float(mean.max()), 1),
                          'hours_to_breach_cpcb': next((h + 1 for h, v in enumerate(mean) if v > CPCB_THRESHOLD), None),
                          'p10_24h': [round(float(x), 1) for x in p10], 'p90_24h': [round(float(x), 1) for x in p90],
-                         'observed_now': bool(obs_mask[-1, i]), 'hours_since_last_observation': ctx['last_obs_h'][i]})
+                         'observed_now': bool(obs_mask[-1, i]), 'hours_since_last_observation': ctx['last_obs_h'][i],
+                         'observed_24h': [None if np.isnan(x) else round(float(x), 1) for x in ctx['P_obs']['pm2.5'][-24:, i]]})   # last 24 h of readings (null = missing), used by the Kindle image
     meta = {'generated_at': pd.Timestamp.now(tz='Asia/Kolkata').strftime('%Y-%m-%d %H:%M:%S %Z'), 'now_hour': H0.strftime('%Y-%m-%d %H:%M'),
             'age_hours': round(float((pd.Timestamp.now(tz='Asia/Kolkata').tz_localize(None) - H0) / pd.Timedelta(hours=1)), 1),
             'stations_total': N, 'stations_mapped': ctx['n_map'], 'stations_observed_now': int(obs_mask[-1].sum()),
